@@ -104,6 +104,8 @@ HLE(gx2, GX2InitTextureRegs) { GX2::GX2InitTextureRegs(gp<GX2::GX2Texture>(arg(c
 
 static void set_texture(uint32 texAddr, uint32 baseReg, uint32 unit) {
     auto* tex = gp<GX2::GX2Texture>(texAddr);
+    const uint32 tiling = (uint32)tex->surface.tileMode.value();
+    if (tiling <= 1 || tiling == 16) gx2::g_stream_bound = true;  // linear (gx2_cmd.h)
     uint32 image = tex->surface.imagePtr, mip = tex->surface.mipPtr;
     if (!mip) mip = image;
     uint32 swizzle = tex->surface.swizzle;

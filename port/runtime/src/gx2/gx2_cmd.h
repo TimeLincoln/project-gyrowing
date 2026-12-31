@@ -10,6 +10,7 @@
 //   word 0: op | (payload word count << 8)
 //   word 1..n: payload
 #pragma once
+#include <atomic>
 #include <cstdint>
 #include <initializer_list>
 
@@ -48,6 +49,9 @@ enum Op : uint32_t {
 
 // emit a command (records into the active display list, or executes now)
 void emit(Op op, const uint32_t* payload, uint32_t n);
+// A linear texture was bound and no draw has used it yet: the CPU writes such pictures (movie frames)
+// and may refill them as soon as they are drawn, so that draw is waited for (gx2_core.cpp).
+extern std::atomic<bool> g_stream_bound;
 inline void emit(Op op, std::initializer_list<uint32_t> payload) { emit(op, payload.begin(), (uint32_t)payload.size()); }
 
 // register writes

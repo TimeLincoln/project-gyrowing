@@ -264,7 +264,7 @@ static void enqueue(Op op, const uint32* payload, uint32 n) {
 // block the game thread until the render thread has executed everything queued so far
 // debug: WWHD_SYNC_STATS=1 logs, every 5 s, how often each caller waited for the render thread to
 // catch up (render_sync) and for how long
-enum SyncSite { kSyncShutdown, kSyncFlip, kSyncDrawDone, kSyncVsyncUncapped, kSyncVsyncFlip, kSyncSaveState, kSyncCopySurface, kSyncSites };
+enum SyncSite { kSyncShutdown, kSyncFlip, kSyncDrawDone, kSyncVsyncUncapped, kSyncVsyncFlip, kSyncSaveState, kSyncCopySurface, kSyncStream, kSyncSites };
 static void sync_stat(int site, std::chrono::steady_clock::duration waited) {
     static const bool on = getenv("WWHD_SYNC_STATS") != nullptr;
     if (!on) return;
@@ -277,7 +277,7 @@ static void sync_stat(int site, std::chrono::steady_clock::duration waited) {
     const auto now = std::chrono::steady_clock::now();
     if (now - t0 < std::chrono::seconds(5)) return;
     const double secs = std::chrono::duration<double>(now - t0).count();
-    static const char* names[kSyncSites] = {"shutdown", "flip", "DrawDone", "vsync-uncapped", "vsync-flip", "savestate", "CopySurface"};
+    static const char* names[kSyncSites] = {"shutdown", "flip", "DrawDone", "vsync-uncapped", "vsync-flip", "savestate", "CopySurface", "stream"};
     char buf[400];
     int k = snprintf(buf, sizeof buf, "[gx2] render_sync per second:");
     for (int i = 0; i < kSyncSites; i++)
@@ -1076,8 +1076,17 @@ HLE(gx2, GX2CallDisplayList) { emit(OP_CALL, {arg(c, 0), arg(c, 1)}); }
 HLE(gx2, GX2DirectCallDisplayList) { emit(OP_CALL, {arg(c, 0), arg(c, 1)}); }
 
 // ---------------------------------------------------------------- draws
-HLE(gx2, GX2DrawEx) { emit(OP_DRAW, {arg(c, 0), arg(c, 1), arg(c, 2), arg(c, 3)}); }
-HLE(gx2, GX2DrawIndexedEx) { emit(OP_DRAW_INDEXED, {arg(c, 0), arg(c, 1), arg(c, 2), arg(c, 3), arg(c, 4), arg(c, 5)}); }
+std::atomic<bool> gx2::g_stream_bound{false};
+// The console's GPU reads a picture as its draw is submitted; the render thread runs later, by when the
+// game may have refilled it (Star Fox Zero's movies: colour and brightness from different frames).
+static void wait_for_stream_draw() {
+    if (gx2::g_stream_bound.exchange(false)) render_sync(kSyncStream);
+}
+HLE(gx2, GX2DrawEx) { emit(OP_DRAW, {arg(c, 0), arg(c, 1), arg(c, 2), arg(c, 3)}); wait_for_stream_draw(); }
+HLE(gx2, GX2DrawIndexedEx) {
+    emit(OP_DRAW_INDEXED, {arg(c, 0), arg(c, 1), arg(c, 2), arg(c, 3), arg(c, 4), arg(c, 5)});
+    wait_for_stream_draw();
+}
 
 // ---------------------------------------------------------------- clears and copies
 static float farg(Cpu* c, int i) { return (float)c->f[1 + i].ps0; }
