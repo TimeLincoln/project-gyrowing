@@ -21,7 +21,7 @@ using Words = std::vector<uint16_t>;
 constexpr uint16_t kSpace = 0x8001, kIcon = 0x8003, kEnd = 0x8000, kAnim = 0x800C, kAnimEnd = 0x800D;
 
 // Recipes. {n} is button picture n (1 A, 2 B, 4 Y, 5 X, 6 L, 7 R, 8 ZL, 20 left stick click, 21
-// right stick, 29 right stick click); {down} and {up} are the D-pad moving; * keeps the original
+// right stick, 29 right stick click); {down}, {up} and {right} are the D-pad moving; * keeps the original
 // from its last colon on. "n>m" swaps one picture, "gyro>21" swaps the GamePad-tilting picture.
 struct Rule {
     int n;
@@ -29,21 +29,19 @@ struct Rule {
 };
 const Rule kGuides[] = {  // HUD_MESS_GUIDE_n, and n + 100.. 400 (the game's other GamePad wordings)
     {0, "{29}*"},        {2, "{4}*"},        {3, "{1}*"},           {4, "{5}*"},
-    {5, "{2}*"},         {6, "8>{20}"},      {8, "Ascend {4}  {1} Descend"},
-    {9, "{down}*"},      {10, "8>{20}"},     {11, "{1}*"},          {12, "{4}*"},
+    {5, "{2}*"},         {8, "Ascend {4}  {1} Descend"},
+    {9, "{down}*"},      {11, "{1}*"},          {12, "{4}*"},
     {13, "{6}{6} {7}{7}*"}, {14, "{down}*"}, {19, "3>{down}"},      {21, "gyro>{21}"},
-    {22, "{up}*"},       {23, "8>{20}"},     {25, "{4}*"},          {27, "{8}*"},
+    {22, "{up}*"},       {25, "{4}*"},          {27, "{right}*"},
     {29, "{6} {7}*"},
 };
 const Rule kPause[] = {  // PAU_CONTROLS_n
-    {3, "Bomb"},           {6, "{4} Boost"},       {7, "{1} Brake"},       {9, "{down} Transform"},
-    {13, "Aim"},           {15, "Click: Target view"}, {19, "{6} Tilt"}, {20, "Click: Target view"},
+    {6, "{4} Boost"},       {7, "{1} Brake"},       {9, "{down} Transform"},
+    {13, "Aim"},           {15, "{right} Bomb"}, {19, "{6} Tilt"}, {20, "{right} Bomb"},
     {60, "{5}"},           {61, "{2}"},            {62, "{6}{6} {7}{7}"},  {63, "{5}"},
-    {64, "{2}"},           {106, "{4} Dash"},      {107, "{1} Hover"},     {113, "{20} Sidestep"},
-    {114, "{6} {7} Turn"}, {160, "8>{20}"},        {161, "{5}"},           {162, "{6}{6} {7}{7}"},
-    {164, "{5}"},          {165, "{6} {7}"},       {203, "{20} Top-down view"},
-    {206, "{4} Ascend"},   {207, "{1} Descend"},   {209, "{down} Lower Direct-i"},
-    {214, "{6} {7} Turn"}, {261, "8>{20}"},        {262, "3>{down}"},      {309, "{down} Reel in Direct-i"},
+    {64, "{2}"},           {106, "{4} Dash"},      {107, "{1} Hover"},     {114, "{6} {7} Turn"}, {161, "{5}"},           {162, "{6}{6} {7}{7}"},
+    {164, "{5}"},          {165, "{6} {7}"},       {206, "{4} Ascend"},   {207, "{1} Descend"},   {209, "{down} Lower Direct-i"},
+    {214, "{6} {7} Turn"}, {262, "3>{down}"},      {309, "{down} Reel in Direct-i"},
     {312, "{6} {7} Turn"}, {361, "3>{down}"},      {460, "{6}{6} {7}{7}"}, {461, "gyro>{21}"},
     {462, "3>{down}"},     {561, "gyro>{21}"},     {760, "{5}"},           {761, "{2}"},
     {762, "{6}{6} {7}{7}"}, {763, "{5}"},          {764, "{2}"},           {860, "{5}"},
@@ -68,7 +66,7 @@ const Line kSubtitles[] = {
     {"PEPPY_TRAINING_008", "Press up on the D-pad for cockpit view\n<>"},
     {"PEPPY_TRAINING_009", "Use the Right Stick\n<>"},
     {"PEPPY_TRAINING_011", "Click the Right Stick\n<>"},
-    {"PEPPY_TRAINING_014", "Click and hold the Left Stick for target\n<>"},
+    {"PEPPY_TRAINING_014", "Press and hold the {ZL} for target\n<>"},
     {"PEPPY_TRAINING_015", "<>\n<0-3>."},
     {"PEPPY_TRAINING_021", "Press up on the D-pad\n<>"},
     {"PEPPY_TRAINING_031", "<>\nwith the {Y} and {A}."},
@@ -77,18 +75,18 @@ const Line kSubtitles[] = {
     {"NAUS_TRAINING_005", "Press down on the D-pad to switch between\n<>"},
     {"NAUS_TRAINING_007", "Press the {Y} <5->"},
     {"NAUS_TRAINING_008", "Press the {A} <5->"},
-    {"NAUS_TRAINING_010", "Click and hold the Left Stick to\n<>"},
+    {"NAUS_TRAINING_010", "Press and hold the {ZL} to\n<>"},
     {"NAUS_TRAINING_011", "Press {y} to ascend or {a} to descend,\nand {L} or {R} to turn."},
     {"NAUS_TRAINING_014", "Press down on the D-pad <4->"},
     {"NAUS_TRAINING_018", "<>\npress the {Y} <5->"},
-    {"NAUS_TRAINING_025", "Press the {ZL}\n<2->"},
+    {"NAUS_TRAINING_025", "Press right on the D-pad\n<2->"},
     {"NAUS_TRAINING_027", "Using the cockpit view while\nin <1->"},
     {"NAUS_TRAINING_032", "Use the Right Stick\n<>"},
     {"NAUS_TRAINING_034", "<0-5>\nclick the Right Stick <6->"},
-    {"NAUS_TRAINING_035", "Click and hold the Left Stick to lock on to a\n<>"},
+    {"NAUS_TRAINING_035", "Press and hold the {ZL} to lock on to a\n<>"},
     {"NAUS_AREA3_003", "Press {y} to ascend or {a} to descend,\nand {L} or {R} to turn."},
     {"NAUS_AREA3_005", "Press down on the D-pad <4->"},
-    {"NAUS_AREA3_020", "Click and hold the Left Stick to\n<>"},
+    {"NAUS_AREA3_020", "Press and hold the {ZL} to\n<>"},
     {"NAUS_SECTOR_ALPHA_005", "Press the {Y} <5->"},
     {"NAUS_SECTOR_ALPHA_006", "Press the {A} <5->"},
     {"HUD_MESS_ORDER_000", "Aim with the Right Stick <5->\n<>"},
@@ -105,20 +103,20 @@ std::string named(const char* text) {
     std::string source = text;
     if (style == 3) {  // sticks and D-pad by their keys
         static const char* const swaps[][2] = {
-            {"Click and hold the Left Stick", "Hold the Right Mouse Button"},
             {"Click the Right Stick", "Click the Middle Button"},
             {"click the Right Stick", "click the Middle Button"},
             {"with the Right Stick", "with the Mouse"},
             {"Use the Right Stick", "Use the Mouse"},
             {"Press up on the D-pad", "Press the V Key"},
             {"Press down on the D-pad", "Press the T Key"},
+            {"Press right on the D-pad", "Press the F Key"},
         };
         for (const auto& s : swaps)
             if (const size_t at = source.find(s[0]); at != std::string::npos) source.replace(at, strlen(s[0]), s[1]);
     }
     static const char* const keys[8] = {"Ctrl Key", "R Key", "Space Bar", "Shift Key", "Q Key", "E Key",
-                                        "F Key", "Left Mouse Button"};
-    static const char* const bare_keys[8] = {"Ctrl", "R", "Space", "Shift", "Q", "E", "F", "Left Mouse"};
+                                        "Right Mouse Button", "Left Mouse Button"};
+    static const char* const bare_keys[8] = {"Ctrl", "R", "Space", "Shift", "Q", "E", "Right Mouse", "Left Mouse"};
     std::string out;
     for (const char* p = source.c_str(); *p; p++) {
         const char* close = *p == '{' ? strchr(p, '}') : nullptr;
@@ -169,10 +167,12 @@ bool build(const File& f, const Words& old, const char* recipe, Words& out) {
     for (const char* p = recipe; *p; p++) {
         if (*p == '{') {
             const bool down = !strncmp(p, "{down}", 6), up = !strncmp(p, "{up}", 4);
-            if (down || up) {  // the game's own D-pad animation; a key does not move
+            const bool right = !strncmp(p, "{right}", 7);
+            if (down || up || right) {  // the game's own D-pad animation; a key does not move
+                const int to = down ? 32 : up ? 31 : 34;
                 out.insert(out.end(), {kAnim, 0});
-                icon(sfz::button_style() == 3 ? (down ? 32 : 31) : 30);
-                icon(down ? 32 : 31);
+                icon(sfz::button_style() == 3 ? to : 30);
+                icon(to);
                 out.insert(out.end(), {kAnimEnd, 0});
             } else
                 icon(sfz::button_style() == 3 && atoi(p + 1) == 20 ? 29 : atoi(p + 1));
@@ -286,7 +286,6 @@ const char* recipe_for(const char* name) {
     int n;
     if (sfz::button_style() == 3 && sscanf(name, "PAU_CONTROLS_%d", &n) == 1) {  // keyboard and mouse labels
         if (n == 11) return "WASD Move";
-        if (n == 15 || n == 20) return "Right click: Target view";
     }
     if (sfz::button_style() == 3 && sscanf(name, "HUD_MESS_GUIDE_%d", &n) == 1 && n < 500) {
         if (n % 100 == 0) return "Middle click*";  // recalibrate (the right click picture is target view's)

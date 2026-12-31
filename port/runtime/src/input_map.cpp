@@ -189,8 +189,9 @@ Mapping Mapping::defaults() {
     key(kRUp, kVK_UpArrow); key(kRDown, kVK_DownArrow); key(kRLeft, kVK_LeftArrow); key(kRRight, kVK_RightArrow);
 #ifdef WWHD_GAME_SFZ
     // Star Fox Zero: keyboard and mouse by what each does in flight (sfz_controls.cpp)
-    key(kZR, kMouse1); key(kStickLClick, kMouse2);  // fire, target view
-    key(kZL, kVK_ANSI_F); key(kY, kVK_Shift); key(kA, kVK_Control);  // bomb, boost, brake
+    key(kZR, kMouse1); key(kZL, kMouse2);  // fire, target view
+    key(kStickLClick, kNoKey);
+    key(kDRight, kVK_ANSI_F); key(kY, kVK_Shift); key(kA, kVK_Control);  // bomb, boost, brake
     key(kX, kVK_Space); key(kB, kVK_ANSI_R);  // somersault, U-turn
     key(kDDown, kVK_ANSI_T); key(kDUp, kVK_ANSI_V);  // transform, switch view
     key(kStickRClick, kMouse3);  // middle click: the aim back to the middle

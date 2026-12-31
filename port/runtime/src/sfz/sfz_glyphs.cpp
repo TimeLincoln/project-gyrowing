@@ -63,6 +63,7 @@ constexpr Picture kKeyOnly[] = {
     {kFaceA, 164, 256, 36, 36},  {kFaceA, 204, 248, 36, 36},  {kFaceA, 184, 0, 36, 52},
     {kFaceA, 164, 160, 36, 46},  {kFaceA, 204, 160, 36, 36},  {kFaceA, 0, 288, 36, 36},
     {kFaceA, 120, 200, 36, 52},  {kFaceA, 64, 0, 60, 36},     {kFaceA, 0, 48, 60, 36},   {kFaceA, 168, 88, 36, 46},
+    {kFaceA, 164, 344, 34, 34},  // D-pad right: bomb
 };
 std::vector<uint32_t> g_original[std::size(kPictures) + std::size(kKeyOnly)];  // RGBA as stored
 

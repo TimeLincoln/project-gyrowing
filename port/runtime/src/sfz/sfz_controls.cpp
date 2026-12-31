@@ -4,10 +4,10 @@
 // their own in the game, only an axis, so the game's stick read (024ff1ec) takes that axis from
 // the buttons instead. WWHD_SFZ_RETAIL=1 turns it off; WWHD_SFZ_PADLOG=1 logs each change.
 //
-//   ZL bomb            ZR part way: rapid fire; all the way: hold, release to fire
+//   ZL target view     ZR part way: rapid fire; all the way: hold, release to fire
 //   L / R tilt (twice: barrel roll)      Y boost   A brake   X somersault   B U-turn
 //   right stick aim, click for gyro aim
-//   left stick move, click for target view          D-pad down: transform, up: switch view
+//   left stick move    D-pad right: bomb            D-pad down: transform, up: switch view
 //   right stick click: re-centre the aim           D-pad left: gyro aim on and off
 #include <algorithm>
 #include <atomic>
@@ -33,7 +33,7 @@ extern "C" void f_024FF1EC_orig(Cpu* c);
 
 // button bits of the engine's pad record (027af204)
 enum : uint32_t {
-    kDpadLeft = 1, kDpadDown = 4, kDpadUp = 8, eMinus = 0x200,
+    kDpadLeft = 1, kDpadRight = 2, kDpadDown = 4, kDpadUp = 8, eMinus = 0x200,
     eA = 0x10, eB = 0x20, eX = 0x40, eY = 0x80, eL = 0x400, eZL = 0x800, eStickL = 0x1000,
     eR = 0x2000, eZR = 0x4000, eStickR = 0x8000,
     // the left stick as buttons is 0x10000..0x80000; the right stick:
@@ -170,10 +170,10 @@ float tilt = 0, thrust = 0;
 
 uint32_t translate(uint32_t in, bool fire) {
     uint32_t out = in & ~(eA | eB | eX | eY | eL | eZL | eStickL | eR | eZR | eStickR |
-                          eRLeft | eRRight | eRDown | eRUp | kDpadDown | kDpadUp | kDpadLeft);
+                          eRLeft | eRRight | eRDown | eRUp | kDpadDown | kDpadUp | kDpadLeft | kDpadRight);
     out |= in & (eB | eX);
-    if (in & eZL) out |= eR;            // bomb
-    if (in & eStickL) out |= eZL;       // target view
+    if (in & kDpadRight) out |= eR;     // bomb
+    if (in & eZL) out |= eZL;           // target view, as in the game
     if (in & kDpadDown) out |= eA;      // transform
     if (in & kDpadUp) out |= eMinus;     // switch between the chase and cockpit views
     if (fire) out |= eZR;

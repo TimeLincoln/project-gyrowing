@@ -11,15 +11,16 @@ OTHERS = [("lb", "l1", 53, 27), ("rb", "r1", 58, 29), ("rb", "r1", 58, 28), ("lt
           ("lt", "l2", 34, 50), ("rt", "r2", 40, 40), ("rt", "r2", 34, 50),
           ("button_menu", "options", 32, 32), ("button_view", "create", 32, 32)]
 
-# keyboard and mouse: kPictures' 13 (the faces included) then kKeyOnly's 16, by the default layout
+# keyboard and mouse: kPictures' 13 (the faces included) then kKeyOnly's 17, by the default layout
 KEYS = [("keyboard_r", 32, 32), ("keyboard_ctrl", 32, 32), ("keyboard_shift", 32, 32), ("keyboard_space", 32, 32),
-        ("keyboard_q", 53, 27), ("keyboard_e", 58, 29), ("keyboard_e", 58, 28), ("keyboard_f", 40, 40),
-        ("keyboard_f", 34, 50), ("mouse_left", 40, 40), ("mouse_left", 34, 50), ("keyboard_enter", 32, 32),
+        ("keyboard_q", 53, 27), ("keyboard_e", 58, 29), ("keyboard_e", 58, 28), ("mouse_right", 40, 40),
+        ("mouse_right", 34, 50), ("mouse_left", 40, 40), ("mouse_left", 34, 50), ("keyboard_enter", 32, 32),
         ("keyboard_v", 32, 32),
         ("keyboard_w", 36, 36), ("mouse_right", 36, 46), ("mouse_move", 36, 36), ("mouse_scroll", 36, 46),
         ("keyboard_v", 34, 34), ("keyboard_t", 34, 34), ("keyboard_w", 36, 36), ("keyboard_w", 36, 36),
         ("keyboard_w", 36, 52), ("mouse_right", 36, 46), ("mouse_move", 36, 36), ("mouse_move", 36, 36),
-        ("mouse_move", 36, 52), ("mouse_move", 60, 36), ("mouse_move", 60, 36), ("mouse_right", 36, 46)]
+        ("mouse_move", 36, 52), ("mouse_move", 60, 36), ("mouse_move", 60, 36), ("mouse_right", 36, 46),
+        ("keyboard_f", 34, 34)]
 
 def fitted(name, w, h):
     im = Image.open(ART / (name + ".png")).convert("RGBA")

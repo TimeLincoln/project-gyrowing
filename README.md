@@ -39,13 +39,13 @@ add the common key to `keys.txt` as another line.
 | Aim | Right stick | Right stick | Right stick | Mouse (or arrow keys) |
 | Fire: rapid | RT part way | R2 part way | ZR part way* | |
 | Fire: single shot; hold and release to lock on | RT all the way | R2 all the way | ZR | Left click |
-| Bomb | LT | L2 | ZL | F |
+| Bomb | D-pad right | D-pad right | D-pad right | F |
 | Tilt left / right; tap twice to barrel roll | LB / RB | L1 / R1 | L / R | Q / E |
 | Boost | X | Square | Y | Shift |
 | Brake | B | Circle | A | Ctrl |
 | Somersault | Y | Triangle | X | Space |
 | U-turn | A | Cross | B | R |
-| Target view (hold) | Click left stick | L3 | Click left stick | Right click |
+| Target view (hold) | LT | L2 | ZL | Right click |
 | Chase / cockpit view | D-pad up | D-pad up | D-pad up | V |
 | Transform | D-pad down | D-pad down | D-pad down | T |
 | Re-centre aim | Click right stick | R3 | Click right stick | Middle click |
