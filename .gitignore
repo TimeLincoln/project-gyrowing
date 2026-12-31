@@ -1,0 +1,17 @@
+# game files and anything derived from them: never committed
+/game/
+/build/
+/generated/
+*.rpx
+*.rpl
+*.wua
+*.wud
+*.wux
+*.app
+*.cpk
+*.dat
+*.dtt
+*.key
+__pycache__/
+/external/
+/builds/

@@ -1,0 +1,29 @@
+# Star Fox Zero: the player input update, where the control layout is applied (runtime/src/sfz/sfz_controls.cpp)
+025017A8
+024FF1EC
+027C4414
+029E2D50
+02515088
+# cheats: laser level, player damage, which Arwing (sfz_cheats.cpp)
+024F65E8
+024F6934
+024ECA24
+# the on-screen prompts name this layout (sfz_prompts.cpp)
+028E5CE4
+# button pictures for the player's controller (sfz_glyphs.cpp)
+028FD738
+# the "sight your teammates" message: the aim turns all the way while it shows (sfz_controls.cpp)
+023A2938
+023A2C5C
+# chase camera updates: without one the screen is a cockpit and the aim is not limited (sfz_controls.cpp)
+0217DDC4
+0218170C
+02183348
+02184998
+02189E18
+0218BC6C
+0218EA5C
+0218FCCC
+02191618
+02192424
+02193EB0

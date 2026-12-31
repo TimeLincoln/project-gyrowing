@@ -1,0 +1,21 @@
+{
+  "version": 3,
+  "configurePresets": [
+    {
+      "name": "sfz",
+      "displayName": "Star Fox Zero",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/../build/sfz",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "GEN_DIR": "${sourceDir}/../generated/port-gen",
+        "WWHD_GAME_RPX": "PRJ_030.rpx"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "sfz", "configurePreset": "sfz", "targets": ["wwhd"], "jobs": 4 }
+  ]
+}

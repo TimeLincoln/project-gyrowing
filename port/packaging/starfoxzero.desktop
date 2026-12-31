@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Star Fox Zero
+Comment=Native PC port, made from your own copy of the game
+Exec=launcher
+Icon=starfoxzero
+Categories=Game;
+Terminal=false
