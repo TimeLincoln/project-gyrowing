@@ -5,6 +5,25 @@ A native PC port of Star Fox Zero (Wii U, USA) by static recompilation, with a n
 
 No game files are included. You need your own copy.
 
+## Play
+
+Download the AppImage from [Releases](../../releases) and put your copy of Star Fox Zero (USA) beside
+it: a `.wux` or `.wud` disc image with its keys, a `.wua`, or the unpacked folder (`code`, `content`,
+`meta`). The game is built on your machine the first time. `--portable` keeps everything beside the
+AppImage.
+
+### Keys (disc images only)
+
+Two files beside the image, one key each. No keys are included; they come from your own console.
+
+| File | Key |
+| :--- | :--- |
+| `<image name>.key` (`MyGame.key` for `MyGame.wux`) | that disc's key |
+| `common.key` | the Wii U common key |
+
+Each is a plain text file with the key as 32 hex characters (spaces and line breaks are ignored), or
+the raw 16 bytes. The name must end in `.key`, not `.txt`; Windows can hide that second extension.
+
 ## Build
 
 - Linux: put the unpacked game (`code`, `content`, `meta`) in `game/files`, run `tools/build.sh`,
