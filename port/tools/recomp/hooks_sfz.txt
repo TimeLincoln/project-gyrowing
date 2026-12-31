@@ -12,18 +12,3 @@
 028E5CE4
 # button pictures for the player's controller (sfz_glyphs.cpp)
 028FD738
-# the "sight your teammates" message: the aim turns all the way while it shows (sfz_controls.cpp)
-023A2938
-023A2C5C
-# chase camera updates: without one the screen is a cockpit and the aim is not limited (sfz_controls.cpp)
-0217DDC4
-0218170C
-02183348
-02184998
-02189E18
-0218BC6C
-0218EA5C
-0218FCCC
-02191618
-02192424
-02193EB0

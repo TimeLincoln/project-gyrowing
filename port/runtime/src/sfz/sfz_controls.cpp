@@ -23,8 +23,6 @@
 #include "sfz_input.h"
 
 extern "C" void f_025017A8_orig(Cpu* c);
-extern "C" void f_023A2938_orig(Cpu* c);
-extern "C" void f_023A2C5C_orig(Cpu* c);
 extern std::atomic<uint64_t> g_sfz_steps;
 
 namespace {
@@ -70,38 +68,22 @@ struct Trigger {
     }
 };
 
-// Aim: the right stick's position is the reticle's position, so letting go recentres it, and full
-// deflection reaches the edge of the picture. Between the dead zone and full deflection the reach
-// grows on a curve, so small pushes make small moves. WWHD_SFZ_STICK=deadzone,curve tunes both
-// (curve 1 is linear, higher is finer near the centre). The game keeps its motion aim as two 16-bit angles
-// (0x10000 a turn) in PlayerInputMgr. With gyro aim on, the stick adds to what the game made of the
-// motion; with it off, the stick is all. The angles at the edges were worked out from captures:
-// 25 degrees moved the reticle 138 of 640 pixels sideways, 15 degrees 81 of 360 up.
-// WWHD_SFZ_AIM=pitch,yaw overrides them (degrees).
+// Aim: between the dead zone and full deflection the stick's turning speed grows on a curve, so small
+// pushes make small moves. WWHD_SFZ_STICK=deadzone,curve tunes both (curve 1 is linear, higher is
+// finer near the centre). The game keeps its motion aim as two 16-bit angles (0x10000 a turn) in
+// PlayerInputMgr. With gyro aim on, the stick and mouse add to what the game made of the motion;
+// with it off, they are all. The mouse's scale was worked out from captures: 25 degrees moved the
+// reticle 138 of 640 pixels sideways, 15 degrees 81 of 360 up (about 44 and 26 degrees from the
+// middle to the edges). WWHD_SFZ_AIM=pitch,yaw overrides them (degrees).
 constexpr uint32_t kAimPitch = 0x1E8, kAimYaw = 0x1EA;
 constexpr float kFullStick = 0.95f;  // worn sticks do not quite reach 1
-constexpr float kFollow = 0.25f;     // part of the remaining distance the reticle covers each update
-constexpr int64_t kSpringDelay = 150;  // ms at rest before the reticle springs back: a stick crossing
-                                       // the centre to change direction does not start it
-// In cockpit view the right stick and the mouse aim as moving the GamePad does: the view turns
-// where pushed and stays there. In the chase view the reticle sits where the stick is held and
-// comes back to the middle when it is let go; the mouse leaves it where it is.
-constexpr uint32_t kViews = 0x101E5B30, kViewsSwapped = 0x1000;  // the cockpit on the TV (02761ec4)
+// In both views the right stick and the mouse aim as moving the GamePad does: the aim turns where
+// pushed and stays there, until the right stick is clicked.
 constexpr float kTurnYaw = 90.0f, kTurnPitch = 60.0f;           // stick: degrees a second at full tilt
 constexpr float kTopPitch = 80.0f;                              // short of straight up and down
 float g_turn_x = 0, g_turn_y = 0;                               // degrees turned, right and up
 std::atomic<float> g_over_x{0}, g_over_y{0};                    // mouse travel not yet turned, in edges
-std::atomic<bool> g_cockpit{false};
-std::atomic<bool> g_stick_aim{false};  // the chase view's reticle is the stick's, not the mouse's
-std::atomic<int64_t> g_chase_ms{0};  // when a chase camera last ran: none means a cockpit screen
-std::atomic<bool> g_order{false};  // "sight your teammates" is showing: turn all the way, any view
-
-
-// the mouse's share of the aim, -1..1 to the edges: it stays where it is left
-std::atomic<float> g_mouse_x{0}, g_mouse_y{0};
 void centre_aim() {
-    g_mouse_x = 0;
-    g_mouse_y = 0;
     g_over_x = 0;
     g_over_y = 0;
     g_turn_x = 0;
@@ -138,59 +120,26 @@ struct Aim {
         }();
         (void)tuned;
         const float length = std::hypot(sx, sy);
-        // Some training screens show the cockpit without swapping the views, with no chase camera.
-        const bool cockpit = (ld32(kViews) & kViewsSwapped) != 0 || g_order || now_ms() - g_chase_ms > 500;
         static int64_t then = 0;
         const int64_t now = now_ms();
         const float seconds = std::clamp(float(now - then) / 1000.0f, 0.0f, 0.05f);  // a pause turns nothing
         then = now;
-        float over_x = g_over_x.exchange(0), over_y = g_over_y.exchange(0);
-        g_cockpit = cockpit;
         float push_x = 0, push_y = 0;  // the stick's speed, -1..1
         if (length > dead) {
             const float reach = std::pow(std::min((length - dead) / (kFullStick - dead), 1.0f), curve);
             push_x = sx / length * reach;
             push_y = sy / length * reach;
         }
-        if (cockpit) {
-            // a reticle left off centre in the chase view becomes a turn
-            over_x += g_mouse_x.exchange(0);
-            over_y += g_mouse_y.exchange(0);
-            g_turn_x = std::remainder(g_turn_x + push_x * kTurnYaw * seconds + over_x * yaw, 360.0f);
-            g_turn_y = std::clamp(g_turn_y + push_y * kTurnPitch * seconds + over_y * pitch, -kTopPitch, kTopPitch);
-        } else {
-            g_turn_x = g_turn_y = 0;
-            static int64_t pushed = 0;  // when the stick was last off centre
-            if (length > dead) {
-                g_stick_aim = true;
-                pushed = now;
-            }
-            if (g_stick_aim && (length > dead || now - pushed >= kSpringDelay)) {
-                // the stick moves in a circle, the picture is a rectangle: stretch so corners are reached
-                const float most = std::max(std::fabs(push_x), std::fabs(push_y));
-                const float stretch = most ? std::hypot(push_x, push_y) / most : 0.0f;
-                const float to_x = std::clamp(push_x * stretch, -1.0f, 1.0f);
-                const float to_y = std::clamp(push_y * stretch, -1.0f, 1.0f);
-                g_mouse_x = g_mouse_x + (to_x - g_mouse_x) * kFollow;
-                g_mouse_y = g_mouse_y + (to_y - g_mouse_y) * kFollow;
-                if (length <= dead && std::fabs(g_mouse_x) < 0.002f && std::fabs(g_mouse_y) < 0.002f) {
-                    g_mouse_x = 0;
-                    g_mouse_y = 0;
-                    g_stick_aim = false;
-                }
-            }
-        }
-        const float x = g_mouse_x, y = g_mouse_y;  // the reticle, -1..1 to the edges
+        g_turn_x = std::remainder(g_turn_x + push_x * kTurnYaw * seconds + g_over_x.exchange(0) * yaw, 360.0f);
+        g_turn_y = std::clamp(g_turn_y + push_y * kTurnPitch * seconds + g_over_y.exchange(0) * pitch, -kTopPitch, kTopPitch);
         gyro_pitch = gyro ? int16_t(ld16(mgr + kAimPitch)) : 0;
         gyro_yaw = gyro ? int16_t(ld16(mgr + kAimYaw)) : 0;
         constexpr float kPerDegree = 65536.0f / 360.0f;
-        const float up = gyro_pitch / kPerDegree + y * pitch + g_turn_y;
-        const float left = gyro_yaw / kPerDegree - x * yaw - g_turn_x;
-        // The cockpit view goes all the way round, as with the GamePad. The chase view's reticle
-        // stops at the edges of the picture, motion and stick together.
-        const float top = cockpit ? kTopPitch : pitch;
-        const float side_up = std::clamp(up, -top, top);
-        const float side_left = cockpit ? std::remainder(left, 360.0f) : std::clamp(left, -yaw, yaw);
+        const float up = gyro_pitch / kPerDegree + g_turn_y;
+        const float left = gyro_yaw / kPerDegree - g_turn_x;
+        // all the way round, as with the GamePad
+        const float side_up = std::clamp(up, -kTopPitch, kTopPitch);
+        const float side_left = std::remainder(left, 360.0f);
         st16(mgr + kAimPitch, uint16_t(int32_t(side_up * kPerDegree)));
         st16(mgr + kAimYaw, uint16_t(int32_t(side_left * kPerDegree)));  // positive is left
     }
@@ -227,36 +176,17 @@ namespace sfz {
 bool flight_active() { return now_ms() - g_flight_ms < 300; }
 
 void add_mouse(float dx, float dy) {
-    static const float edge = [] {  // pixels of mouse travel from the middle to the edge
+    static const float edge = [] {  // pixels of mouse travel from the middle to the edge of the picture
         const char* e = getenv("WWHD_SFZ_MOUSE");
         return e && atof(e) > 0 ? float(atof(e)) : 500.0f;
     }();
-    if (g_cockpit) {
-        g_over_x = g_over_x + dx / edge;
-        g_over_y = g_over_y - dy / edge;
-        return;
-    }
-    g_stick_aim = false;
-    g_mouse_x = std::clamp(g_mouse_x + dx / edge, -1.0f, 1.0f);
-    g_mouse_y = std::clamp(g_mouse_y - dy / edge, -1.0f, 1.0f);
+    g_over_x = g_over_x + dx / edge;
+    g_over_y = g_over_y - dy / edge;
 }
 
 void note_device(bool keyboard) { g_keyboard = keyboard; }
 bool keyboard_last() { return g_keyboard; }
 }  // namespace sfz
-
-// the HUD's order message: shown while +0x1b0 is not zero
-extern "C" void hook_023A2938(Cpu* c) {
-    const bool on = ld32(c->r[3] + 0x1B0) != 0;
-    if (on != g_order.exchange(on)) LOG("[sfz] sighting order %s", on ? "shown" : "gone");
-    f_023A2938_orig(c);
-}
-
-// its owner going away
-extern "C" void hook_023A2C5C(Cpu* c) {
-    g_order = false;
-    f_023A2C5C_orig(c);
-}
 
 // r4 receives the stick at r5, filtered
 extern "C" void hook_024FF1EC(Cpu* c) {
@@ -335,19 +265,3 @@ extern "C" void hook_025017A8(Cpu* c) {
     }
     last = out;
 }
-
-// the chase cameras' updates: only note that one is running
-#define SFZ_CHASE_CAMERA(a) \
-    extern "C" void f_##a##_orig(Cpu* c); \
-    extern "C" void hook_##a(Cpu* c) { g_chase_ms = now_ms(); f_##a##_orig(c); }
-SFZ_CHASE_CAMERA(0217DDC4)
-SFZ_CHASE_CAMERA(0218170C)
-SFZ_CHASE_CAMERA(02183348)
-SFZ_CHASE_CAMERA(02184998)
-SFZ_CHASE_CAMERA(02189E18)
-SFZ_CHASE_CAMERA(0218BC6C)
-SFZ_CHASE_CAMERA(0218EA5C)
-SFZ_CHASE_CAMERA(0218FCCC)
-SFZ_CHASE_CAMERA(02191618)
-SFZ_CHASE_CAMERA(02192424)
-SFZ_CHASE_CAMERA(02193EB0)
