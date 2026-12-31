@@ -14,12 +14,15 @@ AppImage.
 
 ### Keys (disc images only)
 
-Two files beside the image, one key each. No keys are included; they come from your own console.
+Two files **in the same folder as the image**, one key each. No keys are included; they come from your
+own console. The disc key file is named like the image, with `.wux` or `.wud` **replaced** by `.key`; the
+other is named exactly `common.key`. For example:
 
-| File | Key |
-| :--- | :--- |
-| `<image name>.key` (`MyGame.key` for `MyGame.wux`) | that disc's key |
-| `common.key` | the Wii U common key |
+```
+Star Fox Zero (USA) (En,Fr,Es).wux    your disc image, under any name
+Star Fox Zero (USA) (En,Fr,Es).key    that disc's key (not ...wux.key)
+common.key                            the Wii U common key
+```
 
 Each is a plain text file with the key as 32 hex characters (spaces and line breaks are ignored), or
 the raw 16 bytes. The name must end in `.key`, not `.txt`; Windows can hide that second extension.
