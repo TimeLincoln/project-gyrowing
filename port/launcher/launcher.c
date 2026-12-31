@@ -374,7 +374,7 @@ int main(int argc, char **argv)
             text(86, "WITH ITS KEYS, A .WUA, OR THE UNPACKED", LOOK_VALUE);
             text(108, "FOLDER. PUT IT NEXT TO THIS PROGRAM, IN", LOOK_VALUE);
             text(130, beside, LOOK_PICK);
-            text(208, "KEYS: <IMAGE NAME>.KEY AND COMMON.KEY", LOOK_LABEL);
+            text(208, "KEYS: <NAME>.KEY OR KEYS.TXT, AND COMMON.KEY", LOOK_LABEL);
             text(262, said, LOOK_WARN);
             look_hint(frame, W, H, 32, 396, "F/BACK CHOOSE THE FOLDER", 2);
             look_hint(frame, W, H, 32, 420, "O/X CHOOSE THE IMAGE  ENTER/A LOOK AGAIN", 2);

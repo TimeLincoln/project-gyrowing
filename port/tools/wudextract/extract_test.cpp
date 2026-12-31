@@ -384,10 +384,29 @@ int main(int argc, char** argv) {
     }
 
     // keys over stdin
-    write_text(work / "keys.txt", "disc " + hex(disc_key) + "\r\ncommon " + hex(common_key) + "\n");
+    write_text(work / "stdin_keys.txt", "disc " + hex(disc_key) + "\r\ncommon " + hex(common_key) + "\n");
     expect(run(x + " --keys-stdin --disc-key " + q(work / "nonexistent") + " info " + q(work / "disc.wux") + " < " +
-               q(work / "keys.txt") + " > " + q(work / "info2.txt")) == 0,
+               q(work / "stdin_keys.txt") + " > " + q(work / "info2.txt")) == 0,
            "keys from stdin");
+
+    // a Cemu keys.txt beside the image: comments, other discs' keys, separators inside a key
+    {
+        fs::path dir = work / "listed";
+        fs::create_directories(dir);
+        fs::copy_file(wud, dir / "game.wud", fs::copy_options::overwrite_existing);
+        std::string split = hex(disc_key);
+        split.insert(24, " ").insert(16, "_").insert(8, "-");
+        std::string other = "# keys\r\n000102030405060708090a0b0c0d0e0f # another disc\r\n";
+        std::string info = x + " info " + q(dir / "game.wud") + " > " + q(work / "info3.txt") + " 2> " + q(work / "e0.txt");
+        write_text(dir / "keys.txt", other + split + " # this disc\r\n" + hex(common_key) + "\r\n");
+        expect(run(info) == 0, "both keys from keys.txt");
+        write_text(dir / "keys.txt", other + hex(disc_key) + "\n");
+        expect(run(info) == 5, "keys.txt without the common key -> exit 5");
+        expect(run(x + ck + " info " + q(dir / "game.wud") + " > " + q(work / "info3.txt")) == 0,
+               "disc key from keys.txt, common key from its file");
+        write_text(dir / "keys.txt", other);
+        expect(run(info) == 3, "keys.txt without the disc key -> exit 3");
+    }
 
     // error cases
     uint8_t bad[16];

@@ -97,9 +97,9 @@ static void explain(int code)
 {
     if (!SDL_strcmp(step_name, "unpack")) {
         static const char *const why[] = {
-            [3] = "The disc key is missing. Put it beside the image, with the same name and .key.",
+            [3] = "The disc key is missing. Put <image name>.key or keys.txt beside the image.",
             [4] = "The disc key is not this image's.",
-            [5] = "The Wii U common key is missing. Put common.key beside the image.",
+            [5] = "The Wii U common key is missing. Put common.key beside the image, or add it to keys.txt.",
             [6] = "The Wii U common key is wrong.",
             [7] = "This is not a Wii U disc image or archive.",
             [8] = "The image is damaged.",

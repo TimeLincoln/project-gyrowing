@@ -27,6 +27,10 @@ common.key      the Wii U common key
 Each is a plain text file with the key as 32 hex characters (spaces and line breaks are ignored), or
 the raw 16 bytes. The name must end in `.key`, not `.txt`; Windows can hide that second extension.
 
+A copy of Cemu's `keys.txt` in the image's folder works in place of the disc key file: every key in it is
+tried. Cemu has the common key built in, so its `keys.txt` normally lacks it: supply `common.key` too, or
+add the common key to `keys.txt` as another line.
+
 ## Controls
 
 | In flight | Xbox | PlayStation | Nintendo / Wii U layout | Keyboard and mouse |

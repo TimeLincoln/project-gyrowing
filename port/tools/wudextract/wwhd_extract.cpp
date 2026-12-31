@@ -18,9 +18,12 @@
 //                                   (code, content, meta) into OUTDIR
 //
 // KEYS (no keys are included in this project; they come from your own console):
-//   --disc-key FILE     the disc key (default: IMAGE with the extension replaced by .key)
+//   --disc-key FILE     the disc key (default: IMAGE with the extension replaced by .key, else found in
+//                       keys.txt)
 //   --common-key FILE   the Wii U common key (default: WIIU_COMMON_KEY environment variable,
-//                       then common.key next to IMAGE or in the current directory)
+//                       then common.key next to IMAGE or in the current directory, else found in keys.txt)
+// keys.txt (a copy of Cemu's: one key in hex per line) is looked for next to IMAGE and in the current
+// directory; every key in it is tried.
 //   --keys-stdin        read "disc <32 hex digits>" / "common <32 hex digits>" lines from stdin
 // A key file holds 16 raw bytes or 32 hex digits (whitespace ignored). Keys are never printed.
 // --title T: a title id (16 hex digits; the highest version of it is used) or a folder name
@@ -128,10 +131,10 @@ bool parse_key(const std::string& data, Key& k) {
     return true;
 }
 
-bool read_small_file(const fs::path& p, std::string& out) {
+bool read_small_file(const fs::path& p, std::string& out, uint64_t limit = 4096) {
     std::error_code ec;
     if (!fs::is_regular_file(p, ec)) return false;
-    if (fs::file_size(p, ec) > 4096) return false;
+    if (fs::file_size(p, ec) > limit) return false;
     std::ifstream f(p, std::ios::binary);
     if (!f) return false;
     out.assign(std::istreambuf_iterator<char>(f), std::istreambuf_iterator<char>());
@@ -144,6 +147,56 @@ bool read_small_file(const fs::path& p, std::string& out) {
     if (!parse_key(d, k))
         fail(code, std::string(what) + " in " + ustr(p) +
                        " is malformed: expected 16 raw bytes or one line of 32 hex digits");
+}
+
+// Every key in key files: a 16-byte file is one raw key; a text file gives every run of exactly
+// 32 hex digits outside comments ('#', ';' or "//" to the end of the line), as in Cemu's keys.txt, and a
+// line that is one key once its spaces, '-' and '_' are taken out, which Cemu accepts too.
+std::vector<Key> parse_keys(const std::vector<std::string>& files) {
+    std::vector<Key> keys;
+    auto add = [&](const Key& k) {
+        for (const Key& x : keys)
+            if (!memcmp(x.b, k.b, 16)) return;
+        keys.push_back(k);
+    };
+    for (const std::string& f : files) {
+        if (f.size() == 16) {
+            Key k;
+            memcpy(k.b, f.data(), 16);
+            k.set = true;
+            add(k);
+            continue;
+        }
+        size_t pos = 0;
+        while (pos < f.size()) {
+            size_t end = f.find('\n', pos);
+            if (end == std::string::npos) end = f.size();
+            std::string line = f.substr(pos, end - pos);
+            pos = end + 1;
+            for (const char* mark : {"#", ";", "//"}) {
+                size_t c = line.find(mark);
+                if (c != std::string::npos) line.resize(c);
+            }
+            std::string joined;
+            for (char c : line)
+                if (!isspace((unsigned char)c) && c != '-' && c != '_') joined += c;
+            Key whole;
+            if (joined.size() == 32 && parse_key(joined, whole)) add(whole);
+            size_t i = 0;
+            while (i < line.size()) {
+                if (!isxdigit((unsigned char)line[i])) {
+                    i++;
+                    continue;
+                }
+                size_t j = i;
+                while (j < line.size() && isxdigit((unsigned char)line[j])) j++;
+                Key k;
+                if (j - i == 32 && parse_key(line.substr(i, 32), k)) add(k);
+                i = j;
+            }
+        }
+    }
+    return keys;
 }
 
 // ---- disc image
@@ -714,11 +767,24 @@ int run(const std::vector<std::string>& args) {
                 fail(5, "the Wii U common key is malformed: expected 32 hex digits");
         }
     }
+    // a copy of Cemu's keys.txt, for whichever key has no file of its own
+    std::vector<Key> listed;
+    {
+        std::error_code ec;
+        for (fs::path d : {fs::absolute(img, ec).parent_path(), fs::current_path(ec)}) {
+            std::string data;
+            if (!read_small_file(d / "keys.txt", data, 1u << 20)) continue;
+            if (data.size() == 16) data += '\n';  // text, not one raw key
+            listed = parse_keys({data});
+            break;
+        }
+    }
     if (!disc_key.set) {
         fs::path p = disc_key_file.empty() ? fs::path(img).replace_extension(".key") : upath(disc_key_file);
-        if (disc_key_file.empty() && !fs::exists(p))
-            fail(3, "disc key not found: expected " + ustr(p) + " (16 raw bytes or 32 hex digits)");
-        load_key_file(p, disc_key, 3, "disc key");
+        if (!disc_key_file.empty() || fs::exists(p))
+            load_key_file(p, disc_key, 3, "disc key");
+        else if (listed.empty())
+            fail(3, "disc key not found: expected " + ustr(p) + " (16 raw bytes or 32 hex digits) or keys.txt");
     }
     if (!common_key.set) {
         if (!common_key_file.empty()) {
@@ -734,13 +800,21 @@ int run(const std::vector<std::string>& args) {
                     break;
                 }
             }
-            if (!common_key.set)
-                fail(5, "Wii U common key not found: use --common-key FILE, WIIU_COMMON_KEY, or common.key next to "
-                        "the image");
+            if (!common_key.set && listed.empty())
+                fail(5, "Wii U common key not found: use --common-key FILE, WIIU_COMMON_KEY, or common.key or "
+                        "keys.txt next to the image");
         }
     }
 
-    Disc disc = open_disc(img, disc_key, common_key);
+    Disc disc;
+    bool common_listed = !common_key.set;
+    try {
+        disc = open_disc(img, disc_key, common_key, listed.empty() ? nullptr : &listed);
+    } catch (const Fail& f) {
+        if (f.code == 6 && common_listed) fail(5, "keys.txt does not hold the Wii U common key");  // missing, not wrong
+        throw;
+    }
+    for (Key& k : listed) memset(k.b, 0, sizeof k.b);
     memset(&disc_key, 0, sizeof disc_key);
     memset(&common_key, 0, sizeof common_key);
     FST& gm = *disc.gm;

@@ -11,50 +11,6 @@ namespace {
 
 struct Cancelled {};
 
-// Every key in the picked files: a 16-byte file is one raw key; a text file gives every run of exactly
-// 32 hex digits outside comments ('#', ';' or "//" to the end of the line), as in Cemu's keys.txt.
-std::vector<Key> parse_keys(const std::vector<std::string>& files) {
-    std::vector<Key> keys;
-    auto add = [&](const Key& k) {
-        for (const Key& x : keys)
-            if (!memcmp(x.b, k.b, 16)) return;
-        keys.push_back(k);
-    };
-    for (const std::string& f : files) {
-        if (f.size() == 16) {
-            Key k;
-            memcpy(k.b, f.data(), 16);
-            k.set = true;
-            add(k);
-            continue;
-        }
-        size_t pos = 0;
-        while (pos < f.size()) {
-            size_t end = f.find('\n', pos);
-            if (end == std::string::npos) end = f.size();
-            std::string line = f.substr(pos, end - pos);
-            pos = end + 1;
-            for (const char* mark : {"#", ";", "//"}) {
-                size_t c = line.find(mark);
-                if (c != std::string::npos) line.resize(c);
-            }
-            size_t i = 0;
-            while (i < line.size()) {
-                if (!isxdigit((unsigned char)line[i])) {
-                    i++;
-                    continue;
-                }
-                size_t j = i;
-                while (j < line.size() && isxdigit((unsigned char)line[j])) j++;
-                Key k;
-                if (j - i == 32 && parse_key(line.substr(i, 32), k)) add(k);
-                i = j;
-            }
-        }
-    }
-    return keys;
-}
-
 struct Source {
     std::string format;
     std::unique_ptr<zarchive::Reader> zr;  // wua
