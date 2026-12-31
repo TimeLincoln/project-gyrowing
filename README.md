@@ -24,6 +24,46 @@ Two files beside the image, one key each. No keys are included; they come from y
 Each is a plain text file with the key as 32 hex characters (spaces and line breaks are ignored), or
 the raw 16 bytes. The name must end in `.key`, not `.txt`; Windows can hide that second extension.
 
+## Controls
+
+| In flight | Xbox | PlayStation | Nintendo / Wii U layout | Keyboard and mouse |
+| :--- | :--- | :--- | :--- | :--- |
+| Move | Left stick | Left stick | Left stick | W A S D |
+| Aim | Right stick | Right stick | Right stick | Mouse (or arrow keys) |
+| Fire: rapid | RT part way | R2 part way | ZR part way* | |
+| Fire: single shot; hold and release to lock on | RT all the way | R2 all the way | ZR | Left click |
+| Bomb | LT | L2 | ZL | F |
+| Tilt left / right; tap twice to barrel roll | LB / RB | L1 / R1 | L / R | Q / E |
+| Boost | X | Square | Y | Shift |
+| Brake | B | Circle | A | Ctrl |
+| Somersault | Y | Triangle | X | Space |
+| U-turn | A | Cross | B | R |
+| Target view (hold) | Click left stick | L3 | Click left stick | Right click |
+| Chase / cockpit view | D-pad up | D-pad up | D-pad up | V |
+| Transform | D-pad down | D-pad down | D-pad down | T |
+| Re-centre aim | Click right stick | R3 | Click right stick | Middle click |
+| Gyro aim on / off | D-pad left | D-pad left | D-pad left | G |
+
+\* Rapid fire needs an analog trigger. ZR on Nintendo controllers is a switch, so it only fires and locks on.
+
+### Aiming
+
+- **Chase view:** the reticle sits where you hold the right stick and returns to the middle shortly
+  after you let go. The mouse leaves it where you put it.
+- **Cockpit view:** the right stick and mouse turn the view, which stays where you leave it.
+- **Gyro** is off at first. It adds to stick or mouse aim and needs a controller with a motion sensor
+  the port can read, such as a DualShock 4, DualSense or Switch Pro controller. Xbox controllers have
+  none. Re-centre also recalibrates it.
+
+### Menus
+
+The game's menus keep its own buttons, by position on the pad: confirm is the right face button (Xbox B,
+PlayStation Circle) and back is the bottom one (Xbox A, PlayStation Cross). On the keyboard, confirm is
+Ctrl, back is R, Start is Enter and Select is Tab.
+
+The port's own menu (settings, key bindings, cheats): **Start + Back** together, or **F1**.
+On-screen button prompts follow the device you are using, and can be fixed to one in that menu.
+
 ## Build
 
 - Linux: put the unpacked game (`code`, `content`, `meta`) in `game/files`, run `tools/build.sh`,
