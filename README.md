@@ -55,6 +55,15 @@ the raw 16 bytes. The name must end in `.key`, not `.txt`; Windows can hide that
   the port can read, such as a DualShock 4, DualSense or Switch Pro controller. Xbox controllers have
   none. Re-centre also recalibrates it.
 
+### Button prompts
+
+The game's on-screen prompts match the new controls: its button pictures, flight hints, pause-menu
+control list and tutorial subtitles. The voice lines still describe the original controls.
+
+Pictures for Wii U, Xbox, PlayStation, and keyboard and mouse are included. They follow the device you
+are using, and follow your bindings if you change the face buttons. To keep one style, set "Button
+prompts" in the port's menu.
+
 ### Menus
 
 The game's menus keep its own buttons, by position on the pad: confirm is the right face button (Xbox B,
@@ -62,7 +71,6 @@ PlayStation Circle) and back is the bottom one (Xbox A, PlayStation Cross). On t
 Ctrl, back is R, Start is Enter and Select is Tab.
 
 The port's own menu (settings, key bindings, cheats): **Start + Back** together, or **F1**.
-On-screen button prompts follow the device you are using, and can be fixed to one in that menu.
 
 ## Build
 
