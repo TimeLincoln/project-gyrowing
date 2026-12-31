@@ -8,9 +8,17 @@
 
 #include <stdarg.h>
 #include <stdio.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#define EXE ".exe"
+#define TARGET "x86_64-w64-windows-gnu"
+#else
 #include <sys/resource.h>
-
+#define EXE ""
 #define TARGET "x86_64-linux-gnu"
+#endif
+
 #define RPX "code/PRJ_030.rpx"
 
 char kit[FOLDER_MAX], home[FOLDER_MAX];
@@ -113,6 +121,9 @@ typedef struct {
     SDL_Process *process;
     SDL_IOStream *log;
     char log_file[PATH_SIZE];
+#ifdef _WIN32
+    HANDLE handle; // SDL does not tell how a program without a console window ended
+#endif
 } Job;
 
 static bool job_start(Job *j, int number, const char *folder, const char **args)
@@ -123,11 +134,16 @@ static bool job_start(Job *j, int number, const char *folder, const char **args)
     if (!j->log)
         return fail("Could not write to the game's folder: %s", SDL_GetError());
     SDL_Environment *env = SDL_CreateEnvironment(true);
+#ifdef _WIN32
+    SDL_SetEnvironmentVariable(env, "TEMP", make, true); // the translator unpacks itself there
+    SDL_SetEnvironmentVariable(env, "TMP", make, true);
+#else
     char libraries[PATH_SIZE];
     SDL_snprintf(libraries, sizeof libraries, "%s/cc/lib", kit);
     SDL_SetEnvironmentVariable(env, "LD_LIBRARY_PATH", libraries, true);
-    SDL_SetEnvironmentVariable(env, "RECOMP_GAME", "sfz", true);
     SDL_SetEnvironmentVariable(env, "TMPDIR", make, true); // the translator unpacks itself there
+#endif
+    SDL_SetEnvironmentVariable(env, "RECOMP_GAME", "sfz", true);
     SDL_PropertiesID p = SDL_CreateProperties();
     SDL_SetPointerProperty(p, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, (void *)args);
     SDL_SetPointerProperty(p, SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER, env);
@@ -136,7 +152,14 @@ static bool job_start(Job *j, int number, const char *folder, const char **args)
     SDL_SetNumberProperty(p, SDL_PROP_PROCESS_CREATE_STDOUT_NUMBER, SDL_PROCESS_STDIO_REDIRECT);
     SDL_SetPointerProperty(p, SDL_PROP_PROCESS_CREATE_STDOUT_POINTER, j->log);
     SDL_SetBooleanProperty(p, SDL_PROP_PROCESS_CREATE_STDERR_TO_STDOUT_BOOLEAN, true);
+#ifdef _WIN32
+    SDL_SetBooleanProperty(p, SDL_PROP_PROCESS_CREATE_BACKGROUND_BOOLEAN, true); // no console window
+#endif
     j->process = SDL_CreateProcessWithProperties(p);
+#ifdef _WIN32
+    j->handle = j->process ? OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE,
+        (DWORD)SDL_GetNumberProperty(SDL_GetProcessProperties(j->process), SDL_PROP_PROCESS_PID_NUMBER, 0)) : NULL;
+#endif
     SDL_DestroyProperties(p);
     SDL_DestroyEnvironment(env);
     if (!j->process) {
@@ -150,6 +173,12 @@ static bool job_ended(Job *j, bool *good) // good is left alone if it went well
     int code = 0;
     if (!SDL_WaitProcess(j->process, false, &code))
         return false;
+#ifdef _WIN32
+    DWORD ended = 1;
+    GetExitCodeProcess(j->handle, &ended);
+    CloseHandle(j->handle);
+    code = (int)ended;
+#endif
     SDL_DestroyProcess(j->process);
     j->process = NULL;
     SDL_CloseIO(j->log);
@@ -268,14 +297,14 @@ static bool one(Args *args, const char *folder, int from, const char *what, cons
 static void unpack_args(int i, const char **a, char t[4][PATH_SIZE])
 {
     (void)i;
-    SDL_snprintf(t[0], PATH_SIZE, "%s/bin/wwhd-extract", kit);
+    SDL_snprintf(t[0], PATH_SIZE, "%s/bin/wwhd-extract" EXE, kit);
     SDL_snprintf(t[1], PATH_SIZE, "%s/game", make);
     a[0] = t[0], a[1] = "extract", a[2] = source, a[3] = t[1];
 }
 static void translate_args(int i, const char **a, char t[4][PATH_SIZE])
 {
     (void)i;
-    SDL_snprintf(t[0], PATH_SIZE, "%s/bin/translator", kit);
+    SDL_snprintf(t[0], PATH_SIZE, "%s/bin/translator" EXE, kit);
     SDL_snprintf(t[1], PATH_SIZE, "%s/" RPX, game);
     a[0] = t[0], a[1] = t[1], a[2] = "gen";
 }
@@ -288,7 +317,7 @@ static Source *sources;
 static int source_count;
 static void compile_args(int i, const char **a, char t[4][PATH_SIZE])
 {
-    SDL_snprintf(t[0], PATH_SIZE, "%s/cc/bin/clang", kit);
+    SDL_snprintf(t[0], PATH_SIZE, "%s/cc/bin/clang" EXE, kit);
     SDL_snprintf(t[1], PATH_SIZE, "--sysroot=%s/cc/sysroot", kit);
     SDL_snprintf(t[2], PATH_SIZE, "@%s/cc.txt", kit);
     SDL_snprintf(t[3], PATH_SIZE, "o/%d.o", i);
@@ -298,7 +327,7 @@ static void compile_args(int i, const char **a, char t[4][PATH_SIZE])
 static void link_args(int i, const char **a, char t[4][PATH_SIZE])
 {
     (void)i;
-    SDL_snprintf(t[0], PATH_SIZE, "%s/cc/bin/clang", kit);
+    SDL_snprintf(t[0], PATH_SIZE, "%s/cc/bin/clang" EXE, kit);
     SDL_snprintf(t[1], PATH_SIZE, "--sysroot=%s/cc/sysroot", kit);
     SDL_snprintf(t[2], PATH_SIZE, "@%s/link.txt", make);
     a[0] = t[0], a[1] = "--target=" TARGET, a[2] = t[1], a[3] = t[2];
@@ -353,7 +382,7 @@ static bool write_link_file(void)
             SDL_IOprintf(f, "%s\n", line);
         }
     }
-    SDL_IOprintf(f, "-o\n\"%s/bin/starfoxzero\"\n", make);
+    SDL_IOprintf(f, "-o\n\"%s/bin/starfoxzero" EXE "\"\n", make);
     SDL_free(all);
     return SDL_CloseIO(f) || fail("Could not write to the game's folder: %s", SDL_GetError());
 }
@@ -424,7 +453,9 @@ static bool make_game(void)
 static int SDLCALL make_thread(void *unused)
 {
     (void)unused;
+#ifndef _WIN32 // (Windows: the launcher lowers its own class)
     setpriority(PRIO_PROCESS, 0, 10); // this thread, and so its programs
+#endif
     bool good = make_game();
     for (int i = 0; i < source_count; i++)
         SDL_free(sources[i].file);

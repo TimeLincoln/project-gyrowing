@@ -7,8 +7,8 @@ No game files are included. You need your own copy.
 
 ## Play
 
-Download the AppImage from [Releases](../../releases) and put your copy of Star Fox Zero (USA) beside
-it: a `.wux` or `.wud` disc image with its keys, a `.wua`, or the unpacked folder (`code`, `content`,
+Download the Linux AppImage or the Windows zip (untested on real Windows) from
+[Releases](../../releases). Put your copy of Star Fox Zero (USA) beside the AppImage or `StarFoxZero.exe`: a `.wux` or `.wud` disc image with its keys, a `.wua`, or the unpacked folder (`code`, `content`,
 `meta`). The game is built on your machine the first time. `--portable` keeps everything beside the
 AppImage.
 
@@ -29,9 +29,8 @@ the raw 16 bytes. The name must end in `.key`, not `.txt`; Windows can hide that
 - Linux: put the unpacked game (`code`, `content`, `meta`) in `game/files`, run `tools/build.sh`,
   then `build/sfz/starfoxzero --game game/files --save build/save`.
 - AppImage (builds the game on the player's machine from their copy): `port/packaging/build-appimage.sh`.
-- Windows (test build): `port/packaging/build-windows.sh`. `play.bat` unpacks a disc image (with its keys)
-  or `.wua` on first run. The program holds the game's translated code, so it is not for distribution.
-  Tested under Wine only.
+- Windows package (builds the game on the player's machine too): `port/packaging/build-windows.sh`, run by
+  `.github/workflows/windows.yml`. Tested under Wine only.
 
 See [NOTES.md](NOTES.md). The host layer comes from another project: [port/UPSTREAM.md](port/UPSTREAM.md).
 

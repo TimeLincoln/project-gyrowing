@@ -13,8 +13,15 @@
 #include "make.h"
 #include "menu_font.h"
 #include "menu_look.h"
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#define EXE ".exe"
+#else
 #include <stdlib.h>
 #include <unistd.h>
+#define EXE ""
+#endif
 
 enum { W = 640, H = 480 };
 static uint32_t frame[W * H];
@@ -47,6 +54,15 @@ static bool can_write(const char *folder)
         SDL_RemovePath(p);
     return good;
 }
+#ifdef _WIN32
+// the compiler reads paths from a response file, where a backslash escapes
+static void forward_slashes(char *s)
+{
+    for (; *s; s++)
+        if (*s == '\\')
+            *s = '/';
+}
+#endif
 static bool set_portable(int want) // 1, 0: makes or removes .portable; -1: as it is. Sets home; true if portable now
 {
     const char *mark = path(beside, ".portable");
@@ -62,8 +78,14 @@ static bool set_portable(int want) // 1, 0: makes or removes .portable; -1: as i
             return true;
         SDL_Log("starfoxzero: .portable is there, but %s cannot be written to; using the user's folder", home);
     }
+#ifdef _WIN32
+    const char *user = SDL_getenv("LOCALAPPDATA");
+    SDL_snprintf(home, sizeof home, "%s/StarFoxZero", user ? user : beside);
+    forward_slashes(home);
+#else
     const char *xdg = SDL_getenv("XDG_DATA_HOME"), *user = SDL_getenv("HOME");
     SDL_snprintf(home, sizeof home, "%s%s/StarFoxZero", xdg && *xdg ? xdg : user ? user : "", xdg && *xdg ? "" : "/.local/share");
+#endif
     SDL_CreateDirectory(home);
     return false;
 }
@@ -72,12 +94,17 @@ static void set_folders(void)
     SDL_strlcpy(beside, SDL_GetBasePath(), sizeof beside);
     for (size_t n = SDL_strlen(beside); n > 1 && (beside[n - 1] == '/' || beside[n - 1] == '\\'); n--)
         beside[n - 1] = 0;
+#ifdef _WIN32
+    forward_slashes(beside);
+#endif
     SDL_strlcpy(kit, path(beside, "kit"), sizeof kit);
+#ifndef _WIN32
     const char *package = SDL_getenv("APPIMAGE");
     if (package && *package) {
         SDL_strlcpy(beside, package, sizeof beside);
         *SDL_strrchr(beside, '/') = 0;
     }
+#endif
     set_portable(-1);
     first_line(path(kit, "ID"), id, sizeof id);
 }
@@ -88,12 +115,12 @@ static bool made(void)
 {
     char by[64], game[PATH_SIZE];
     first_line(path(home, "made-by"), by, sizeof by);
-    return id[0] && !SDL_strcmp(by, id) && SDL_GetPathInfo(path(home, "bin/starfoxzero"), NULL) && game_folder(game, sizeof game);
+    return id[0] && !SDL_strcmp(by, id) && SDL_GetPathInfo(path(home, "bin/starfoxzero" EXE), NULL) && game_folder(game, sizeof game);
 }
 static int play(int argc, char **argv) // comes back only when the program could not be started
 {
     static char game[PATH_SIZE], program[PATH_SIZE], save[PATH_SIZE]; // path()'s own buffers are reused
-    SDL_strlcpy(program, path(home, "bin/starfoxzero"), sizeof program);
+    SDL_strlcpy(program, path(home, "bin/starfoxzero" EXE), sizeof program);
     SDL_strlcpy(save, path(home, "save"), sizeof save);
     const char **args = SDL_calloc((size_t)argc + 5, sizeof *args);
     int n = 0;
@@ -107,16 +134,51 @@ static int play(int argc, char **argv) // comes back only when the program could
     SDL_CreateDirectory(path(home, "captures")); // the log
     char mark[PATH_SIZE];
     SDL_snprintf(mark, sizeof mark, "%s/.portable", beside);
-    if (SDL_GetPathInfo(mark, NULL)) // settings and caches too
-        setenv("WWHD_USER_DIR", path(home, "user"), 1), SDL_CreateDirectory(path(home, "user"));
+    bool portable = SDL_GetPathInfo(mark, NULL); // then settings and caches too
+    if (portable)
+        SDL_CreateDirectory(path(home, "user"));
+#ifdef _WIN32
+    SDL_Environment *env = SDL_CreateEnvironment(true);
+    if (portable)
+        SDL_SetEnvironmentVariable(env, "WWHD_USER_DIR", path(home, "user"), true);
+    SDL_PropertiesID p = SDL_CreateProperties();
+    SDL_SetPointerProperty(p, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, args);
+    SDL_SetPointerProperty(p, SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER, env);
+    SDL_SetStringProperty(p, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, home);
+    SDL_Process *process = SDL_CreateProcessWithProperties(p);
+    int code = 1;
+    if (process)
+        SDL_WaitProcess(process, true, &code);
+    else
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Star Fox Zero", SDL_GetError(), NULL);
+    return code;
+#else
+    if (portable)
+        setenv("WWHD_USER_DIR", path(home, "user"), 1);
     if (chdir(home))
         perror(home);
     execv(program, (char **)args);
     perror(program);
     return 1;
+#endif
 }
 
+#ifdef _WIN32
+static HANDLE job; // the maker's programs end with this one, however it ends
+static void making(bool on)
+{
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limit = {0};
+    if (!job) {
+        job = CreateJobObjectW(NULL, NULL);
+        AssignProcessToJobObject(job, GetCurrentProcess());
+    }
+    limit.BasicLimitInformation.LimitFlags = on ? JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE : 0;
+    SetInformationJobObject(job, JobObjectExtendedLimitInformation, &limit, sizeof limit);
+    SetPriorityClass(GetCurrentProcess(), on ? BELOW_NORMAL_PRIORITY_CLASS : NORMAL_PRIORITY_CLASS);
+}
+#else
 static void making(bool on) { (void)on; }
+#endif
 
 static void sign(void) { SDL_SaveFile(path(home, "made-by"), id, SDL_strlen(id)); }
 
@@ -124,7 +186,7 @@ static int make_without_window(const char *what)
 {
     char said[256], last[256] = "", why[256], full[PATH_SIZE], game[PATH_SIZE];
     int percent, state;
-    if (SDL_strcmp(what, "-") && what[0] != '/') {
+    if (SDL_strcmp(what, "-") && what[0] != '/' && what[0] != '\\' && !(what[0] && what[1] == ':')) {
         char *now = SDL_getenv("OWD") ? SDL_strdup(SDL_getenv("OWD")) : SDL_GetCurrentDirectory(); // where the AppImage was run
         SDL_snprintf(full, sizeof full, "%s/%s", now ? now : ".", what);
         SDL_free(now);

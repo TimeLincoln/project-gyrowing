@@ -1,0 +1,74 @@
+name: Windows package
+
+# Builds the Windows launcher package. No game files are used: the game is made on the player's machine.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, without the v
+        required: true
+        default: 0.1.0
+
+permissions:
+  contents: read
+
+env:
+  LLVM_MINGW_RELEASE: "20260616"
+  VULKAN_HEADERS_TAG: v1.4.309
+
+jobs:
+  translator:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Freeze the translator
+        shell: bash
+        run: |
+          pip install "pyinstaller>=6,<7"
+          pyinstaller --onefile --name translator --distpath dist --workpath work --specpath work \
+            --paths port/tools --paths port/tools/recomp \
+            --add-data "$(cygpath -m "$PWD")/port/tools/recomp/hooks_sfz.txt:." port/tools/recomp/recomp.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: translator
+          path: dist/translator.exe
+          if-no-files-found: error
+
+  package:
+    needs: translator
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: translator
+          path: ${{ runner.temp }}/translator
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build
+          cd "$RUNNER_TEMP"
+          base=https://github.com/mstorsjo/llvm-mingw/releases/download/$LLVM_MINGW_RELEASE/llvm-mingw-$LLVM_MINGW_RELEASE-ucrt
+          curl -fsSLO "$base-ubuntu-22.04-x86_64.tar.xz"
+          curl -fsSLO "$base-x86_64.zip"
+          tar -xf ./*ubuntu*.tar.xz
+          unzip -q ./*-ucrt-x86_64.zip
+          mkdir vk && curl -fsSL "https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/$VULKAN_HEADERS_TAG.tar.gz" | tar -xz -C vk --strip-components=1
+      - name: Build
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          export LLVM_MINGW="$RUNNER_TEMP/llvm-mingw-$LLVM_MINGW_RELEASE-ucrt-ubuntu-22.04-x86_64"
+          export LLVM_MINGW_WINDOWS="$RUNNER_TEMP/llvm-mingw-$LLVM_MINGW_RELEASE-ucrt-x86_64"
+          export TRANSLATOR="$RUNNER_TEMP/translator/translator.exe" VULKAN_HEADERS="$RUNNER_TEMP/vk/include"
+          sh port/packaging/build-windows.sh "$VERSION" dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-package
+          path: dist/*.zip
+          if-no-files-found: error
