@@ -23,6 +23,8 @@
 #include "sfz_input.h"
 
 extern "C" void f_025017A8_orig(Cpu* c);
+extern "C" void f_023A2C5C_orig(Cpu* c);
+extern "C" void f_023A2938_orig(Cpu* c);
 extern std::atomic<uint64_t> g_sfz_steps;
 
 namespace {
@@ -77,12 +79,16 @@ struct Trigger {
 // middle to the edges). WWHD_SFZ_AIM=pitch,yaw overrides them (degrees).
 constexpr uint32_t kAimPitch = 0x1E8, kAimYaw = 0x1EA;
 constexpr float kFullStick = 0.95f;  // worn sticks do not quite reach 1
-// In both views the right stick and the mouse aim as moving the GamePad does: the aim turns where
-// pushed and stays there, until the right stick is clicked.
+// The right stick and the mouse aim as moving the GamePad does: the aim turns where pushed and stays
+// there, until the right stick is clicked. In cockpit view the view turns with it, all the way round.
+// In the chase view the camera stays with the ship, so the aim stops at the edges of the picture.
+constexpr uint32_t kViews = 0x101E5B30, kViewsSwapped = 0x1000;  // the cockpit on the TV (02761ec4)
 constexpr float kTurnYaw = 90.0f, kTurnPitch = 60.0f;           // stick: degrees a second at full tilt
 constexpr float kTopPitch = 80.0f;                              // short of straight up and down
 float g_turn_x = 0, g_turn_y = 0;                               // degrees turned, right and up
 std::atomic<float> g_over_x{0}, g_over_y{0};                    // mouse travel not yet turned, in edges
+std::atomic<int64_t> g_chase_ms{0};  // when a chase camera last ran: none means a cockpit screen
+std::atomic<bool> g_order{false};  // "sight your teammates" is showing: turn all the way, any view
 void centre_aim() {
     g_over_x = 0;
     g_over_y = 0;
@@ -130,16 +136,20 @@ struct Aim {
             push_x = sx / length * reach;
             push_y = sy / length * reach;
         }
+        // Some training screens show the cockpit without swapping the views, with no chase camera.
+        const bool cockpit = (ld32(kViews) & kViewsSwapped) != 0 || g_order || now_ms() - g_chase_ms > 500;
+        const float top = cockpit ? kTopPitch : pitch;
         g_turn_x = std::remainder(g_turn_x + push_x * kTurnYaw * seconds + g_over_x.exchange(0) * yaw, 360.0f);
-        g_turn_y = std::clamp(g_turn_y + push_y * kTurnPitch * seconds + g_over_y.exchange(0) * pitch, -kTopPitch, kTopPitch);
+        if (!cockpit) g_turn_x = std::clamp(g_turn_x, -yaw, yaw);
+        g_turn_y = std::clamp(g_turn_y + push_y * kTurnPitch * seconds + g_over_y.exchange(0) * pitch, -top, top);
         gyro_pitch = gyro ? int16_t(ld16(mgr + kAimPitch)) : 0;
         gyro_yaw = gyro ? int16_t(ld16(mgr + kAimYaw)) : 0;
         constexpr float kPerDegree = 65536.0f / 360.0f;
         const float up = gyro_pitch / kPerDegree + g_turn_y;
         const float left = gyro_yaw / kPerDegree - g_turn_x;
-        // all the way round, as with the GamePad
-        const float side_up = std::clamp(up, -kTopPitch, kTopPitch);
-        const float side_left = std::remainder(left, 360.0f);
+        // the chase view's edges hold motion and stick together
+        const float side_up = std::clamp(up, -top, top);
+        const float side_left = cockpit ? std::remainder(left, 360.0f) : std::clamp(left, -yaw, yaw);
         st16(mgr + kAimPitch, uint16_t(int32_t(side_up * kPerDegree)));
         st16(mgr + kAimYaw, uint16_t(int32_t(side_left * kPerDegree)));  // positive is left
     }
@@ -187,6 +197,19 @@ void add_mouse(float dx, float dy) {
 void note_device(bool keyboard) { g_keyboard = keyboard; }
 bool keyboard_last() { return g_keyboard; }
 }  // namespace sfz
+
+// the HUD's order message: shown while +0x1b0 is not zero
+extern "C" void hook_023A2938(Cpu* c) {
+    const bool on = ld32(c->r[3] + 0x1B0) != 0;
+    if (on != g_order.exchange(on)) LOG("[sfz] sighting order %s", on ? "shown" : "gone");
+    f_023A2938_orig(c);
+}
+
+// its owner going away
+extern "C" void hook_023A2C5C(Cpu* c) {
+    g_order = false;
+    f_023A2C5C_orig(c);
+}
 
 // r4 receives the stick at r5, filtered
 extern "C" void hook_024FF1EC(Cpu* c) {
@@ -265,3 +288,19 @@ extern "C" void hook_025017A8(Cpu* c) {
     }
     last = out;
 }
+
+// the chase cameras' updates: only note that one is running
+#define SFZ_CHASE_CAMERA(a) \
+    extern "C" void f_##a##_orig(Cpu* c); \
+    extern "C" void hook_##a(Cpu* c) { g_chase_ms = now_ms(); f_##a##_orig(c); }
+SFZ_CHASE_CAMERA(0217DDC4)
+SFZ_CHASE_CAMERA(0218170C)
+SFZ_CHASE_CAMERA(02183348)
+SFZ_CHASE_CAMERA(02184998)
+SFZ_CHASE_CAMERA(02189E18)
+SFZ_CHASE_CAMERA(0218BC6C)
+SFZ_CHASE_CAMERA(0218EA5C)
+SFZ_CHASE_CAMERA(0218FCCC)
+SFZ_CHASE_CAMERA(02191618)
+SFZ_CHASE_CAMERA(02192424)
+SFZ_CHASE_CAMERA(02193EB0)

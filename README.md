@@ -48,9 +48,10 @@ the raw 16 bytes. The name must end in `.key`, not `.txt`; Windows can hide that
 
 ### Aiming
 
-- In both views the right stick and mouse turn your aim, which stays where you leave it until you click
-  the right stick (middle click) to re-centre. In the chase view the camera does not follow, so the
-  reticle can leave the screen.
+- The right stick and mouse turn your aim, which stays where you leave it until you click the right
+  stick (middle click) to re-centre.
+- **Chase view:** the reticle stops at the screen edges.
+- **Cockpit view:** the view turns with your aim, all the way round.
 - **Gyro** is off at first. It adds to stick or mouse aim and needs a controller with a motion sensor
   the port can read, such as a DualShock 4, DualSense or Switch Pro controller. Xbox controllers have
   none. Re-centre also recalibrates it.
