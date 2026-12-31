@@ -266,7 +266,7 @@ Geo layout(bool pro, FaceLayout fl, ImVec2 org, float w, float h) {
     std::vector<std::string> stickRows = dirs;
     stickRows.push_back("Click");
     group("Left stick (move)", {kLUp, kLDown, kLLeft, kLRight, kStickLClick}, stickRows, PU(d.lstick), false);
-    group("Right stick (camera)", {kRUp, kRDown, kRLeft, kRRight, kStickRClick}, stickRows, PU(d.rstick), true);
+    group("Right stick (aim)", {kRUp, kRDown, kRLeft, kRRight, kStickRClick}, stickRows, PU(d.rstick), true);
     group("D-pad", {kDUp, kDDown, kDLeft, kDRight}, dirs, PU(d.dpad), false);
     // app actions: the bottom of the left column, no leader line ("Photo": the row label column is narrow;
     // hovering shows "Screenshot (app)")

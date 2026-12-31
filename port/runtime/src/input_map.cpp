@@ -32,8 +32,13 @@ const ActionInfo kActions[kActionCount] = {
     {"LeftStickClick", "Left stick click", input::kStickL}, {"RightStickClick", "Right stick click", input::kStickR},
     {"LeftStickUp", "Left stick ↑ (move)", 0}, {"LeftStickDown", "Left stick ↓ (move)", 0},
     {"LeftStickLeft", "Left stick ← (move)", 0}, {"LeftStickRight", "Left stick → (move)", 0},
+#ifdef WWHD_GAME_SFZ
+    {"RightStickUp", "Right stick ↑ (aim)", 0}, {"RightStickDown", "Right stick ↓ (aim)", 0},
+    {"RightStickLeft", "Right stick ← (aim)", 0}, {"RightStickRight", "Right stick → (aim)", 0},
+#else
     {"RightStickUp", "Right stick ↑ (camera)", 0}, {"RightStickDown", "Right stick ↓ (camera)", 0},
     {"RightStickLeft", "Right stick ← (camera)", 0}, {"RightStickRight", "Right stick → (camera)", 0},
+#endif
     {"Screenshot", "Screenshot (app)", 0},
 };
 

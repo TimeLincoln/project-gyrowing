@@ -624,9 +624,11 @@ void tab_saves_screenshots() {
         else note("%s in game saves the TV picture as a PNG at the internal resolution, without this menu (change the key in Controls).", keys.c_str());
     }
     bool gp;
+#ifndef WWHD_GAME_SFZ
     if (check("Also save the GamePad screen (while it is shown)", screenshot::gamepad_too(), &gp))
         hostui::post([gp] { screenshot::set_gamepad_too(gp); });
     help("A second file, ..._GamePad.png, while the GamePad picture is on screen (its window or the overlay in the TV picture).");
+#endif
     if (hostui::can_open_folder()) {
         if (ImGui::Button("Open screenshots folder")) {
             std::string d = screenshot::dir();
@@ -820,7 +822,7 @@ void tab_graphics() {
 
 #else
     heading("Frame rate");
-    note("Super Mario 3D World runs at 60 fps natively: there is no frame interpolation or 30/60 choice.");
+    note(GAME_NAME " runs at 60 fps natively: there is no frame interpolation or 30/60 choice.");
 #endif
 
     heading("Internal resolution");
@@ -948,7 +950,7 @@ void tab_graphics() {
     ImGui::SameLine(0, 30);
     if (check("Edge smoothing (FXAA)", render::fxaa(), &v, render::feature_available(render::kFeatureFXAA)))
         post_changed([v] { render::set_fxaa(v); });
-#if defined(WWHD_HAS_VULKAN) && !GAME_HAS_ZELDA_GUEST
+#if defined(WWHD_HAS_VULKAN) && !GAME_HAS_ZELDA_GUEST && !defined(WWHD_GAME_SFZ)
     if (render::vulkan()) {
         heading("Performance");
         if (check("Cast shadows", gfxvk::cast_shadows(), &v, !getenv("WWHD_VK_SKIP_SHADOWS")))
@@ -1098,6 +1100,7 @@ void tab_display() {
         if (i) ImGui::SameLine();
         if (radio(f[i], hostui::scale_filter() == i, fok)) hostui::post([i] { hostui::set_scale_filter(i); });
     }
+#ifndef WWHD_GAME_SFZ
     heading("GamePad screen");
 #ifdef __ANDROID__
     if (check("Swap TV and GamePad displays", hostui::displays_swapped(), &v))
@@ -1153,6 +1156,7 @@ void tab_display() {
         }
         note("A click (or touch) on the GamePad picture touches the GamePad screen.");
     }
+#endif
 }
 
 void start_capture(int a, int col) {
@@ -1288,10 +1292,7 @@ void gyro_window(bool& open) {
     motion::Settings g = motion::settings(), before = g;
     bool v;
     ImGui::PushTextWrapPos(ImGui::GetFontSize() * 34);
-    note("On the Wii U you aim in first person (bow, hookshot, boomerang, telescope, Picto Box, grappling hook) by "
-         "moving the GamePad. This works with the GamePad and the Pro Controller choice alike. The game's own "
-         "Options > Gyro switch still decides whether it uses the motion, and it ignores the motion while the right "
-         "stick is pushed.");
+    note("Adds motion to stick and mouse aim. D-pad left (G on the keyboard) turns it on and off.");
     for (int i = 0; i < motion::kSourceCount; i++)
         if (radio(motion::source_label(i), g.source == i)) g.source = i;
     if (motion::env_override()) note("WWHD_GYRO=%s overrides the saved source.", getenv("WWHD_GYRO"));
@@ -1379,6 +1380,7 @@ void tab_controls() {
     input_map::Mapping m = input_map::current();
     // top: which controller the keyboard and controllers act as (the drawing follows), view switch
     const bool pro = input::pro_controller();
+#ifndef WWHD_GAME_SFZ
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted("Keyboard and controllers act as");
     ImGui::SameLine();
@@ -1388,15 +1390,20 @@ void tab_controls() {
     ImGui::SameLine();
     if (radio("Wii U Pro Controller", pro))
         hostui::post([] { hostui::set_pro_controller(true); hostui::set("proController", "1"); });
+#endif
+#ifndef WWHD_GAME_SFZ
     ImGui::SameLine(ImGui::GetContentRegionAvail().x + ImGui::GetCursorPosX() - ImGui::CalcTextSize("List view").x -
                     ImGui::GetFrameHeight() - ImGui::GetStyle().ItemInnerSpacing.x);
+#endif
     ImGui::Checkbox("List view", &U.list_view);
     help("A plain table of all inputs instead of the controller drawing");
+#ifndef WWHD_GAME_SFZ
     if (check("Skip controller selection", m.skip_controller_selection, &v)) {
         m.skip_controller_selection = v;
         input_map::set_current(m);
     }
     help("At the title screen, automatically choose the configured Wii U controller.");
+#endif
     // face-button preset (issue #78): which host face buttons drive A/B/X/Y
     const input_map::FaceLayout fl = input_map::face_layout(m);
     ImGui::AlignTextToFramePadding();
@@ -1563,7 +1570,7 @@ void tab_controls() {
         input_map::set_current(m);
     }
     if (overlay::tooltip_hovered())
-        ImGui::SetTooltip("Camera only, including first-person views and item aiming (bow, hookshot, telescope, Picto Box) and the mouse camera. The Wind Waker baton and other right-stick controls are not inverted.");
+        ImGui::SetTooltip("Inverts up and down on the right stick.");
     ImGui::SameLine(0, 24);
     // issue #35: a way to keep the controller motors still (saved; WWHD_RUMBLE=0 starts with it off)
     if (check("Rumble", rumble::enabled(), &v, input::has_rumble())) {
@@ -1578,10 +1585,11 @@ void tab_controls() {
         const motion::Settings g = motion::settings();
         std::string label = std::string("Gyro: ") + (g.source == motion::kOff ? "off" : motion::source_label(g.source)) + "...";
         if (ImGui::Button(label.c_str())) gyro_open = true;
-        help("Aim in first person by moving a controller with a gyro, a Cemuhook (DSU) source or the mouse (Steam Input)");
+        help("Aim by moving a controller with a gyro, a Cemuhook (DSU) source or the mouse (Steam Input)");
     }
     gyro_window(gyro_open);
     ImGui::SameLine(0, 24);
+#ifndef WWHD_GAME_SFZ
     // issue #19: the GamePad microphone (blowing: dandelions, bushes, Hands-On Hall's lifts; docs/mic.md)
     {
         static const char* const kMicModes[] = {"Off", "Microphone", "Button (B key)"};
@@ -1604,6 +1612,7 @@ void tab_controls() {
             help("Default 100%. Raise it if blowing does nothing, lower it if the game reacts to noise.");
         }
     }
+#endif
     ImGui::SameLine(0, 24);
     if (ImGui::Button("Reset to defaults")) input_map::set_current(input_map::Mapping::defaults());
     // issue #40: per-stick range, applied after the dead zone (live, saved with the controls)
@@ -1621,7 +1630,7 @@ void tab_controls() {
     }
     ImGui::SameLine(0, 24);
     ImGui::AlignTextToFramePadding();
-    note("Raise if your stick can't reach full deflection, e.g. the Wind Waker baton's directions don't register.");
+    note("Raise if your stick can't reach full deflection.");
 }
 
 int saved_language() {
@@ -1734,6 +1743,10 @@ void tab_about() {
     if (*build::variant())  // the decomp build (docs/decomp-build.md)
         ImGui::Text("%s (%s), %s build: the game code runs from the decompiled source (experimental)", build::version(),
                     build::commit(), build::variant());
+#ifdef WWHD_GAME_SFZ
+    note("Settings overlay: F1, or Start + Back together on a controller. Esc, F1 or B closes. L / R switch tabs on a "
+         "controller. The game keeps running and sees no input while this menu is open.");
+#else
 #ifdef __APPLE__
     note("Settings overlay: F1 (Fn+F1 on most Mac keyboards), Cmd+, or Settings... in the app menu, or hold Select / "
          "press Home on a controller. Esc, F1 or B closes. "
@@ -1741,10 +1754,13 @@ void tab_about() {
     note("Settings overlay: F1, or hold Select / press Home on a controller. Esc, F1 or B closes. "
 #endif
          "L / R switch tabs on a controller. The game keeps running and sees no input while this menu is open.");
+#endif
+#ifndef WWHD_GAME_SFZ
     note("When the game asks for text (your name), a text window appears over the game: type on the keyboard "
          "(Enter = OK, Esc = Cancel), click the on-screen keys, or use a controller: D-pad / left stick choose a key, "
          "A types it, B deletes, X adds a space, Y is Shift, L / R switch between letters, accents and symbols, "
          "Start confirms.");
+#endif
     note("Built with Dear ImGui %s (MIT License, Omar Cornut and contributors).", IMGUI_VERSION);
 }
 
