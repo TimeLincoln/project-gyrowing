@@ -16,12 +16,12 @@ AppImage.
 
 Two files **in the same folder as the image**, one key each. No keys are included; they come from your
 own console. The disc key file is named like the image, with `.wux` or `.wud` **replaced** by `.key`; the
-other is named exactly `common.key`. For example:
+other is named exactly `common.key`. For example, `gyrowing.wux` requires `gyrowing.key`:
 
 ```
-Star Fox Zero (USA) (En,Fr,Es).wux    your disc image, under any name
-Star Fox Zero (USA) (En,Fr,Es).key    that disc's key (not ...wux.key)
-common.key                            the Wii U common key
+gyrowing.wux    your disc image, under any name
+gyrowing.key    that disc's key (not gyrowing.wux.key)
+common.key      the Wii U common key
 ```
 
 Each is a plain text file with the key as 32 hex characters (spaces and line breaks are ignored), or
